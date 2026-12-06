@@ -419,6 +419,8 @@
     .mt-title { font-size: var(--fs-md); font-weight: 800; color: var(--accent-ink); }
     .mt-sub { font-size: var(--fs-xs); color: var(--muted); margin-top: 2px; }
     .mt-hint { font-weight: 400; color: var(--muted); font-size: var(--fs-xs); }
+    .mc-suggest { margin-top: 8px; padding: 10px; border: 1.5px dashed var(--accent); border-radius: 8px; background: var(--accent-soft); }
+    .mc-suggest-lbl { margin-bottom: 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--accent-ink); text-wrap: balance; }
     .radio-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .radio-row .chk > span { display: flex; flex-direction: column; line-height: 1.25; }
     .impact-more { margin-top: 8px; padding: 10px; border: 1px dashed var(--accent-line); border-radius: 8px; background: var(--accent-soft); }
@@ -743,7 +745,8 @@
           <div class="field">
             <label for="mMachine">🛠 เครื่องจักร / อุปกรณ์ <span class="req">*</span></label>
             <select id="mMachine"><option value="">-- เลือก --</option></select>
-            <input type="text" id="mMachineNew" aria-label="ชื่อเครื่องใหม่" class="combo-new" placeholder="พิมพ์ชื่อเครื่อง เช่น พัดลมดูดอากาศ อาคารเตรียมวัตถุดิบ" style="display:none">
+            <input type="text" id="mMachineNew" aria-label="ชื่อเครื่องใหม่" aria-describedby="mMachineSuggest" class="combo-new" placeholder="พิมพ์ชื่อเครื่อง เช่น พัดลมดูดอากาศ อาคารเตรียมวัตถุดิบ" style="display:none">
+            <div id="mMachineSuggest" class="mc-suggest" role="group" aria-label="เครื่องที่มีอยู่แล้ว ซึ่งอาจเป็นเครื่องเดียวกัน" hidden></div>
           </div>
 
           <div class="field">
@@ -1041,7 +1044,7 @@
     </div>
 
     <div id="statusBar" class="status-bar" role="status" aria-live="polite" hidden><div class="sb-msg"></div><button type="button" class="sb-close" aria-label="ปิดข้อความ"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <div class="footer">QCControl · พัฒนาโดย ช่างซ่อมบำรุงประจำโรงงาน (KungRC)<br><span id="verBadge" style="display:inline-block;margin-top:6px;padding:2px 10px;background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;font-weight:700;font-size: var(--fs-xs);">เวอร์ชัน v73 · 2026-12-06</span></div>
+    <div class="footer">QCControl · พัฒนาโดย ช่างซ่อมบำรุงประจำโรงงาน (KungRC)<br><span id="verBadge" style="display:inline-block;margin-top:6px;padding:2px 10px;background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;font-weight:700;font-size: var(--fs-xs);">เวอร์ชัน v74 · 2026-12-06</span></div>
   </div>
 
   <script>
@@ -3657,6 +3660,81 @@
       if (m) { if (code && !m.code) m.code = code; return; }
       maintMachines.push({ name: name, code: code || '' });
     }
+
+    // ----- กันชื่อเครื่องซ้ำ: พิมพ์ชื่อเองแล้วเสนอเครื่องในทะเบียนที่อาจเป็นเครื่องเดียวกันให้แตะเลือก -----
+    // คีย์เทียบชื่อ: กฎเดียวกับ machineKey ใน Code.js — แก้ที่หนึ่งต้องแก้อีกที่
+    function mcKey(s) {
+      return String(s || '').normalize('NFC').replace(/([\u0e48-\u0e4b]?)\u0e4d([\u0e48-\u0e4b]?)\u0e32/g, '$1$2\u0e33')
+        .replace(/[\s\u200b-\u200d\ufeff]+/g, '').toLowerCase();
+    }
+    function editDist(a, b) {   // จำนวนตัวอักษรที่ต้องแก้/เพิ่ม/ลบ ให้ a กลายเป็น b
+      var prev = [], i, j;
+      for (j = 0; j <= b.length; j++) prev[j] = j;
+      for (i = 1; i <= a.length; i++) {
+        var cur = [i];
+        for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+        prev = cur;
+      }
+      return prev[b.length];
+    }
+    // ตัดตัวการันต์ (พยัญชนะ + ทัณฑฆาต) ไม้ไต่คู้ และวรรณยุกต์: คำทับศัพท์สะกดได้หลายแบบ เช่น โฟล์คลิฟท์ / โฟคลิฟ — ใช้เฉพาะตอนเสนอ ไม่ใช้รวมชื่อเอง
+    function mcLoose(k) { return k.replace(/[\u0e01-\u0e2e]\u0e4c/g, '').replace(/[\u0e47-\u0e4c]/g, ''); }
+    // จำนวนตัวที่สะกดต่างกัน เทียบเฉพาะช่วงต้นที่ยาวเท่ากัน (พิมพ์ยังไม่จบ หรือพิมพ์ต่อท้ายยาวกว่า ก็เทียบได้)
+    // Infinity = ต่างเกินไป (ยอม 1 ตัวต่อ 5 ตัวอักษร) หรือสั้นกว่า 4 ตัวจนเดาไม่ได้
+    function mcNear(q, n) {
+      var len = Math.min(q.length, n.length);
+      if (len < 4) return Infinity;
+      var d = Math.min(editDist(q, n), editDist(q.slice(0, len), n.slice(0, len)));
+      return d > Math.max(1, Math.floor(len / 5)) ? Infinity : d;
+    }
+    var MC_SUGGEST_MAX = 5;
+    // เครื่องในทะเบียนที่อาจเป็นเครื่องเดียวกับที่พิมพ์ ใกล้สุดก่อน:
+    // ชื่อตรงกัน → มีคำที่พิมพ์อยู่ในชื่อ (หรือกลับกัน) → สะกดต่างกันเล็กน้อย
+    function similarMachines(typed) {
+      var q = mcKey(typed);
+      if (q.length < 2) return [];
+      var out = [];
+      maintMachines.forEach(function (m) {
+        var n = mcKey(m.name), score;
+        if (!n) return;
+        if (n === q) score = 0;
+        else if (n.indexOf(q) !== -1 || q.indexOf(n) !== -1) score = 1;
+        else {
+          score = 1 + Math.min(mcNear(q, n), mcNear(mcLoose(q), mcLoose(n)));
+          if (score === Infinity) return;
+        }
+        out.push({ m: m, score: score });
+      });
+      out.sort(function (a, b) { return a.score - b.score || a.m.name.length - b.m.name.length; });
+      return out.slice(0, MC_SUGGEST_MAX).map(function (x) { return x.m; });
+    }
+    function renderMachineSuggest() {
+      var box = document.getElementById('mMachineSuggest');
+      var list = document.getElementById('mMachine').value === NEW_VALUE ? similarMachines(document.getElementById('mMachineNew').value) : [];
+      box.hidden = !list.length;
+      box.innerHTML = !list.length ? '' : '<div class="mc-suggest-lbl">เครื่องที่มีอยู่แล้ว · ถ้าเป็นเครื่องเดียวกันให้แตะเลือก</div><div class="chip-wrap">' +
+        list.map(function (m) {
+          return '<button type="button" class="chip-btn sm" data-mc="' + esc(m.name) + '">' + esc(m.name) + (m.code ? ' <span class="mt-hint">' + esc(m.code) + '</span>' : '') + '</button>';
+        }).join('') + '</div>';
+    }
+    document.getElementById('mMachineNew').addEventListener('input', renderMachineSuggest);
+    document.getElementById('mMachine').addEventListener('change', renderMachineSuggest);
+    document.getElementById('mMachineSuggest').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mc]');
+      var m = b && findMachine(b.getAttribute('data-mc'));
+      if (!m) return;
+      setMaintCombo('mMachine', m.name);
+      document.getElementById('mMachineNew').value = '';
+      if (m.code) document.getElementById('mMachineCode').value = m.code;   // ทะเบียนยังไม่มีรหัส: ไม่ล้างรหัสที่พนักงานพิมพ์ไว้
+      document.getElementById('mMachine').focus();
+    });
+    // พิมพ์เองแต่ตรงกับเครื่องในทะเบียน (ต่างแค่ช่องว่าง/ตัวพิมพ์) → ส่งด้วยชื่อในทะเบียน ไม่เกิดชื่อซ้ำ
+    function canonMachine(name) {
+      if (document.getElementById('mMachine').value !== NEW_VALUE) return name;
+      var k = mcKey(name);
+      for (var i = 0; k && i < maintMachines.length; i++) if (mcKey(maintMachines[i].name) === k) return maintMachines[i].name;
+      return name;
+    }
     function fillPositionList() {
       var dl = document.getElementById('mPositionList');
       dl.innerHTML = '';
@@ -3733,7 +3811,7 @@
         site: comboValue('mSite'),
         reporter: comboValue('mReporter'),
         position: document.getElementById('mPosition').value.trim(),
-        machine: comboValue('mMachine'),
+        machine: canonMachine(comboValue('mMachine')),
         machineCode: document.getElementById('mMachineCode').value.trim().toUpperCase(),
         symptom: document.getElementById('mSymptom').value.trim(),
         productImpact: impactYes,
@@ -4145,6 +4223,7 @@
       if (v) comboEnsureOption(id, v);
       sel.value = v || '';
       var n = document.getElementById(id + 'New'); if (n) n.style.display = 'none';
+      if (id === 'mMachine') renderMachineSuggest();
     }
     function startMaintEdit(r) {
       if (!r || r.cancelled) return;
@@ -4256,6 +4335,7 @@
     function resetMaintForm(keepReporter, keepSite) {
       maintForm.reset();
       ['mReporter', 'mMachine'].forEach(function (id) { document.getElementById(id + 'New').style.display = 'none'; });
+      renderMachineSuggest();
       document.getElementById('mSite').value = keepSite || '';
       renderSiteChips();
       document.getElementById('mReporter').value = keepReporter || '';
