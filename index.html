@@ -404,6 +404,15 @@
     .chk.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
     /* แท็บ 🔧 แจ้งซ่อม ใช้สีเขียวผ่าน --accent (body[data-mod="mt"]) — ไม่ต้องมีกฎแยก */
     .chip-btn.sm { min-height: 44px; padding: 7px 12px; font-size: var(--fs-sm); }
+    /* สถิติใบแจ้งซ่อมรายเครื่อง: ชื่อ + จำนวนอยู่บรรทัดบน · แถบเทียบกับเครื่องที่ถูกแจ้งมากสุดอยู่บรรทัดล่าง */
+    .mstat-title { margin: 18px 0 4px; }
+    .mstat-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--line-2); font-size: var(--fs-sm); }
+    .mstat-row:last-child { border-bottom: none; }
+    .mstat-name { overflow-wrap: anywhere; }
+    .mstat-cnt { font-weight: 700; color: var(--accent-ink); white-space: nowrap; }
+    .mstat-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--line-2); overflow: hidden; }
+    .mstat-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+    #mMachineStats .cat-more { margin-top: 8px; }
     .mt-head { margin-bottom: 12px; }
     .mt-title { font-size: var(--fs-md); font-weight: 800; color: var(--accent-ink); }
     .mt-sub { font-size: var(--fs-xs); color: var(--muted); margin-top: 2px; }
@@ -804,6 +813,10 @@
           <button type="button" class="trend-arrow" id="mTrendNext" aria-label="สลับช่วงถัดไป"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
         </div>
         <div id="mTrendChart" class="trend-wrap"><div class="dash-empty">กำลังโหลด...</div></div>
+        <div id="mMachineWrap" hidden>
+          <div class="dash-title mstat-title">🛠 แยกตามเครื่องจักร/อุปกรณ์</div>
+          <div id="mMachineStats"></div>
+        </div>
       </div>
 
       <div class="section-divider">📄 ใบแจ้งซ่อมล่าสุด</div>
@@ -1022,7 +1035,7 @@
     </div>
 
     <div id="statusBar" class="status-bar" role="status" aria-live="polite" hidden><div class="sb-msg"></div><button type="button" class="sb-close" aria-label="ปิดข้อความ"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <div class="footer">QCControl · พัฒนาโดย ช่างซ่อมบำรุงประจำโรงงาน (KungRC)<br><span id="verBadge" style="display:inline-block;margin-top:6px;padding:2px 10px;background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;font-weight:700;font-size: var(--fs-xs);">เวอร์ชัน v71 · 2026-11-12</span></div>
+    <div class="footer">QCControl · พัฒนาโดย ช่างซ่อมบำรุงประจำโรงงาน (KungRC)<br><span id="verBadge" style="display:inline-block;margin-top:6px;padding:2px 10px;background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;font-weight:700;font-size: var(--fs-xs);">เวอร์ชัน v72 · 2026-12-06</span></div>
   </div>
 
   <script>
@@ -4342,6 +4355,7 @@
       modeEl.textContent = TREND_MODE_LABEL[mTrendMode];
       var src = maintTrends ? (mTrendSite === 'all' ? maintTrends.all : (maintTrends.bySite || {})[mTrendSite]) : null;
       var t = src && src[mTrendMode];
+      renderMaintMachines(t && t.machines);
       if (!t || !t.values || !t.values.length) {
         el.innerHTML = '<div class="dash-empty">ยังไม่มีข้อมูล</div>';
         perEl.textContent = '';
@@ -4349,6 +4363,22 @@
       }
       perEl.textContent = (t.label || '') + (typeof t.total === 'number' ? ' · รวม ' + t.total + ' ใบ' : '');
       el.innerHTML = trendLineSvg(t, '#15803D');
+    }
+    // จำนวนใบแจ้งซ่อมต่อเครื่อง/อุปกรณ์ ของโรงงาน + ช่วงเดียวกับกราฟ (เซิร์ฟเวอร์นับมาแล้ว มากสุดก่อน · ใบที่ยกเลิกไม่นับ)
+    var MSTAT_TOP = 8;   // เกินนี้พับส่วนที่เหลือไว้
+    function renderMaintMachines(list) {
+      document.getElementById('mMachineWrap').hidden = !list;   // ข้อมูลที่จำไว้ในเครื่องจากรุ่นก่อนยังไม่มีรายเครื่อง: รอข้อมูลสด
+      if (!list) return;
+      var max = list.length ? (Number(list[0].count) || 1) : 1;
+      function row(m) {
+        var n = Number(m.count) || 0;
+        return '<div class="mstat-row"><span class="mstat-name">' + esc(m.name) + '</span><span class="mstat-cnt">' + n + ' ใบ</span>' +
+          '<span class="mstat-bar" aria-hidden="true"><span style="width:' + Math.round(n * 100 / max) + '%"></span></span></div>';
+      }
+      var rest = list.slice(MSTAT_TOP);
+      document.getElementById('mMachineStats').innerHTML = !list.length ? '<div class="dash-empty">ยังไม่มีใบแจ้งซ่อมในช่วงนี้</div>'
+        : list.slice(0, MSTAT_TOP).map(row).join('') +
+          (rest.length ? '<details class="cat-more"><summary>เครื่อง/อุปกรณ์อื่นอีก ' + rest.length + ' รายการ</summary>' + rest.map(row).join('') + '</details>' : '');
     }
     function shiftMaintTrend(dir) {
       var i = TREND_MODES.indexOf(mTrendMode);
