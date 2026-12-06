@@ -830,7 +830,7 @@
 
       <div class="section-divider">📄 ใบแจ้งซ่อมล่าสุด</div>
       <div class="card">
-        <div style="font-size: var(--fs-xs); color:#6b7280; margin-bottom:8px;">เปิด/ดาวน์โหลด PDF ย้อนหลังได้ทุกเมื่อ (เก็บใน Drive ไม่หมดอายุ) · ใบที่ยังไม่มี PDF กด "สร้าง PDF" ได้</div>
+        <div style="font-size: var(--fs-xs); color:#6b7280; margin-bottom:8px;">เปิด/ดาวน์โหลด PDF ย้อนหลังได้ทุกเมื่อ (เก็บใน Drive ไม่หมดอายุ) · ใบที่ยังไม่มี PDF กด "สร้าง PDF" ได้ · ใบที่แก้ไขแล้วกด "PDF ใหม่" ได้ถ้า PDF ยังเป็นข้อมูลเก่า</div>
         <div id="mListLoading" class="loading"><div class="spinner"></div>กำลังโหลด...</div>
         <div id="mList"></div>
       </div>
@@ -1044,7 +1044,7 @@
     </div>
 
     <div id="statusBar" class="status-bar" role="status" aria-live="polite" hidden><div class="sb-msg"></div><button type="button" class="sb-close" aria-label="ปิดข้อความ"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <div class="footer">QCControl · พัฒนาโดย ช่างซ่อมบำรุงประจำโรงงาน (KungRC)<br><span id="verBadge" style="display:inline-block;margin-top:6px;padding:2px 10px;background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;font-weight:700;font-size: var(--fs-xs);">เวอร์ชัน v74 · 2026-12-06</span></div>
+    <div class="footer">QCControl · พัฒนาโดย ช่างซ่อมบำรุงประจำโรงงาน (KungRC)<br><span id="verBadge" style="display:inline-block;margin-top:6px;padding:2px 10px;background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;font-weight:700;font-size: var(--fs-xs);">เวอร์ชัน v75 · 2026-12-06</span></div>
   </div>
 
   <script>
@@ -4321,7 +4321,7 @@
           rebuildMaintPdf(res.row, function (pr) {
             if (pr && pr.ok && pr.pdfUrl) showMAlert('success', '💾 แก้ไข ' + res.mrNo + ' แล้ว (' + what + ') · ใบ PDF อัปเดตแล้ว');
             else if (pr && pr.ok) showMAlert('info', '💾 แก้ไข ' + res.mrNo + ' แล้ว · ใบ PDF ใหม่เก็บไว้ในคิว จะส่งเมื่อเน็ตกลับมา');
-            else showMAlert('error', '💾 แก้ไข ' + res.mrNo + ' แล้ว แต่สร้างใบ PDF ใหม่ไม่สำเร็จ — กด "สร้าง PDF" ในรายการได้');
+            else showMAlert('error', '💾 แก้ไข ' + res.mrNo + ' แล้ว แต่สร้างใบ PDF ใหม่ไม่สำเร็จ — กด "' + (res.row && res.row.pdf ? 'PDF ใหม่' : 'สร้าง PDF') + '" ในรายการได้');
             loadMaintList();
           });
         })
@@ -4553,7 +4553,7 @@
           ? '<a href="' + esc(pdf) + '" target="_blank" rel="noopener">' + ico('file-text') + ' เปิด PDF</a>'
           : '<button type="button" data-regen="' + i + '"' + lock + '>' + ico('file-plus') + ' สร้าง PDF</button>';
         photoLinks.forEach(function (u, k) { acts += '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + ico('image') + ' รูป' + (photoLinks.length > 1 ? ' ' + (k + 1) : '') + '</a>'; });
-        if (r.cancelled && r.pdf) acts += '<button type="button" data-regen="' + i + '"' + lock + '>' + ico('refresh-cw') + ' PDF ใหม่</button>';
+        if ((r.cancelled || r.editedTs) && r.pdf) acts += '<button type="button" data-regen="' + i + '"' + lock + '>' + ico('refresh-cw') + ' PDF ใหม่</button>';
         if (!r.cancelled && maintCancelOpen !== i) acts += '<button type="button" class="ml-edit-btn" data-edit="' + i + '"' + lock + '>' + ico('pencil') + ' แก้ไข</button>';
         if (!r.cancelled && maintCancelOpen !== i) acts += '<button type="button" class="ml-cancel-btn" data-cancel="' + i + '"' + lock + '>' + ico('ban') + ' ยกเลิก</button>';
         var panel = '';
