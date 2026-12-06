@@ -413,6 +413,8 @@
     .mstat-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--line-2); overflow: hidden; }
     .mstat-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
     #mMachineStats .cat-more { margin-top: 8px; }
+    #mStatScope { margin-bottom: 4px; }
+    #mStatTotal { font-weight: 400; color: var(--muted); font-size: var(--fs-sm); }
     .mt-head { margin-bottom: 12px; }
     .mt-title { font-size: var(--fs-md); font-weight: 800; color: var(--accent-ink); }
     .mt-sub { font-size: var(--fs-xs); color: var(--muted); margin-top: 2px; }
@@ -814,7 +816,11 @@
         </div>
         <div id="mTrendChart" class="trend-wrap"><div class="dash-empty">กำลังโหลด...</div></div>
         <div id="mMachineWrap" hidden>
-          <div class="dash-title mstat-title">🛠 แยกตามเครื่องจักร/อุปกรณ์</div>
+          <div class="dash-title mstat-title">🛠 แยกตามเครื่องจักร/อุปกรณ์ <span id="mStatTotal"></span></div>
+          <div id="mStatScope" class="chip-wrap" role="group" aria-label="ช่วงของสถิติรายเครื่อง">
+            <button type="button" class="chip-btn sm" data-scope="ever">ทั้งหมด</button>
+            <button type="button" class="chip-btn sm" data-scope="period">ตามช่วงของกราฟ</button>
+          </div>
           <div id="mMachineStats"></div>
         </div>
       </div>
@@ -1035,7 +1041,7 @@
     </div>
 
     <div id="statusBar" class="status-bar" role="status" aria-live="polite" hidden><div class="sb-msg"></div><button type="button" class="sb-close" aria-label="ปิดข้อความ"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <div class="footer">QCControl · พัฒนาโดย ช่างซ่อมบำรุงประจำโรงงาน (KungRC)<br><span id="verBadge" style="display:inline-block;margin-top:6px;padding:2px 10px;background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;font-weight:700;font-size: var(--fs-xs);">เวอร์ชัน v72 · 2026-12-06</span></div>
+    <div class="footer">QCControl · พัฒนาโดย ช่างซ่อมบำรุงประจำโรงงาน (KungRC)<br><span id="verBadge" style="display:inline-block;margin-top:6px;padding:2px 10px;background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;font-weight:700;font-size: var(--fs-xs);">เวอร์ชัน v73 · 2026-12-06</span></div>
   </div>
 
   <script>
@@ -4326,6 +4332,7 @@
     var maintTrends = null;       // { all: {week,month,year}, bySite: {ชื่อ: {...}}, sites: [...] }
     var mTrendMode = 'month';
     var mTrendSite = 'all';
+    var mStatScope = 'ever';      // สถิติรายเครื่อง: 'ever' = ทั้งหมดตั้งแต่เริ่มใช้ · 'period' = ช่วงเดียวกับกราฟ
     try { var savedMtm = localStorage.getItem('maintTrendMode'); if (TREND_MODES.indexOf(savedMtm) !== -1) mTrendMode = savedMtm; } catch (e) {}
     function maintTrendSiteNames() {
       if (!maintTrends) return [];
@@ -4355,7 +4362,9 @@
       modeEl.textContent = TREND_MODE_LABEL[mTrendMode];
       var src = maintTrends ? (mTrendSite === 'all' ? maintTrends.all : (maintTrends.bySite || {})[mTrendSite]) : null;
       var t = src && src[mTrendMode];
-      renderMaintMachines(t && t.machines);
+      // รายเครื่อง: ทั้งหมด (สะสมตั้งแต่เริ่มใช้ — ค่าเริ่มต้น) หรือช่วงเดียวกับกราฟ · ของโรงงานที่เลือกอยู่
+      var ms = mStatScope === 'ever' ? (src && src.ever) : t;
+      renderMaintMachines(ms && ms.machines, ms && ms.total);
       if (!t || !t.values || !t.values.length) {
         el.innerHTML = '<div class="dash-empty">ยังไม่มีข้อมูล</div>';
         perEl.textContent = '';
@@ -4366,9 +4375,21 @@
     }
     // จำนวนใบแจ้งซ่อมต่อเครื่อง/อุปกรณ์ ของโรงงาน + ช่วงเดียวกับกราฟ (เซิร์ฟเวอร์นับมาแล้ว มากสุดก่อน · ใบที่ยกเลิกไม่นับ)
     var MSTAT_TOP = 8;   // เกินนี้พับส่วนที่เหลือไว้
-    function renderMaintMachines(list) {
+    document.getElementById('mStatScope').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-scope]');
+      if (!b) return;
+      mStatScope = b.getAttribute('data-scope');
+      renderMaintTrend();
+    });
+    function renderMaintMachines(list, total) {
       document.getElementById('mMachineWrap').hidden = !list;   // ข้อมูลที่จำไว้ในเครื่องจากรุ่นก่อนยังไม่มีรายเครื่อง: รอข้อมูลสด
       if (!list) return;
+      document.getElementById('mStatTotal').textContent = typeof total === 'number' ? '· รวม ' + total + ' ใบ' : '';
+      Array.prototype.forEach.call(document.querySelectorAll('#mStatScope [data-scope]'), function (b) {
+        var on = b.getAttribute('data-scope') === mStatScope;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
       var max = list.length ? (Number(list[0].count) || 1) : 1;
       function row(m) {
         var n = Number(m.count) || 0;
