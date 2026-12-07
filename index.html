@@ -413,6 +413,23 @@
     .mstat-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--line-2); overflow: hidden; }
     .mstat-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
     #mMachineStats .cat-more { margin-top: 8px; }
+    /* ปัญหาซ้ำรายเครื่อง: แตะชื่อเครื่องเพื่อดูอาการ/วันที่ */
+    .rpt-sum { font-size: var(--fs-sm); color: var(--ink-2); margin: 6px 0 8px; }
+    .rpt-m { border-bottom: 1px solid var(--line-2); }
+    .rpt-m:last-child { border-bottom: none; }
+    .rpt-m > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 0; cursor: pointer; list-style: none; font-size: var(--fs-sm); }
+    .rpt-m > summary::-webkit-details-marker { display: none; }
+    .rpt-m > summary::before { content: '▸'; color: var(--muted); }
+    .rpt-m[open] > summary::before { content: '▾'; }
+    .rpt-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+    .rpt-cnt { font-weight: 700; color: var(--accent-ink); white-space: nowrap; }
+    .rpt-rep { padding: 2px 8px; border-radius: 10px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-ink); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
+    .rpt-meta { font-size: var(--fs-xs); color: var(--muted); padding: 0 0 6px 18px; }
+    .rpt-iss { margin: 0 0 8px; padding: 0 0 0 18px; list-style: none; font-size: var(--fs-sm); }
+    .rpt-iss li { padding: 4px 0; overflow-wrap: anywhere; }
+    .rpt-iss small { display: block; font-size: var(--fs-xs); color: var(--muted); }
+    #mRptBody .cat-more { margin-top: 8px; }
+    #mRptBody .cat-more > summary { min-height: 44px; }
     #mStatScope { margin-bottom: 4px; }
     #mStatTotal { font-weight: 400; color: var(--muted); font-size: var(--fs-sm); }
     .mt-head { margin-bottom: 12px; }
@@ -828,6 +845,24 @@
         </div>
       </div>
 
+      <div class="section-divider">🔁 ปัญหาซ้ำรายเครื่อง</div>
+      <div class="card">
+        <div id="mRptMode" class="chip-wrap" role="group" aria-label="ช่วงของสรุปปัญหา">
+          <button type="button" class="chip-btn sm" data-rmode="month">รายเดือน</button>
+          <button type="button" class="chip-btn sm" data-rmode="quarter">รายไตรมาส</button>
+        </div>
+        <div class="trend-nav">
+          <button type="button" class="trend-arrow" id="mRptPrev" aria-label="เดือนก่อน"><svg class="ico" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+          <div class="trend-nav-mid">
+            <div class="trend-mode" id="mRptPeriod"></div>
+            <div class="trend-period" id="mRptSite"></div>
+          </div>
+          <button type="button" class="trend-arrow" id="mRptNext" aria-label="เดือนถัดไป"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+        </div>
+        <div id="mRptBody"><div class="dash-empty">กำลังโหลด...</div></div>
+        <div style="font-size: var(--fs-xs); color:var(--muted); margin-top:8px;">แตะชื่อเครื่องเพื่อดูอาการและวันที่ · ใบที่ยกเลิกไม่นับ · อาการที่พิมพ์สะกดต่างกันนับแยก · โรงงานตามที่เลือกไว้ที่กราฟแนวโน้ม</div>
+      </div>
+
       <div class="section-divider">📄 ใบแจ้งซ่อมล่าสุด</div>
       <div class="card">
         <div style="font-size: var(--fs-xs); color:#6b7280; margin-bottom:8px;">เปิด/ดาวน์โหลด PDF ย้อนหลังได้ทุกเมื่อ (เก็บใน Drive ไม่หมดอายุ) · ใบที่ยังไม่มี PDF กด "สร้าง PDF" ได้ · ใบที่แก้ไขแล้วกด "PDF ใหม่" ได้ถ้า PDF ยังเป็นข้อมูลเก่า</div>
@@ -1044,7 +1079,7 @@
     </div>
 
     <div id="statusBar" class="status-bar" role="status" aria-live="polite" hidden><div class="sb-msg"></div><button type="button" class="sb-close" aria-label="ปิดข้อความ"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <div class="footer">QCControl · พัฒนาโดย ช่างซ่อมบำรุงประจำโรงงาน (KungRC)<br><span id="verBadge" style="display:inline-block;margin-top:6px;padding:2px 10px;background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;font-weight:700;font-size: var(--fs-xs);">เวอร์ชัน v75 · 2026-12-06</span></div>
+    <div class="footer">QCControl · พัฒนาโดย ช่างซ่อมบำรุงประจำโรงงาน (KungRC)<br><span id="verBadge" style="display:inline-block;margin-top:6px;padding:2px 10px;background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;font-weight:700;font-size: var(--fs-xs);">เวอร์ชัน v76 · 2026-12-07</span></div>
   </div>
 
   <script>
@@ -1055,7 +1090,7 @@
     (function () {
       var GET_ACTIONS = { getOptions: 1, getDashboard: 1, ping: 1 };
       // แหล่งเดียวของรายชื่อ action — ต้องครบทุกตัวที่แอปเรียก ไม่งั้น wrapper ข้างล่างจะ throw
-      var ACTIONS = ['getOptions', 'getDashboard', 'saveReport', 'searchReports', 'updateReport', 'voidReport', 'getMonthlyReport', 'saveMaintRequest', 'attachMaintForm', 'listMaintRequests', 'cancelMaintRequest', 'getMaintPhoto', 'getNotices', 'updateMaintRequest', 'ping'];
+      var ACTIONS = ['getOptions', 'getDashboard', 'saveReport', 'searchReports', 'updateReport', 'voidReport', 'getMonthlyReport', 'saveMaintRequest', 'attachMaintForm', 'listMaintRequests', 'getMaintReport', 'cancelMaintRequest', 'getMaintPhoto', 'getNotices', 'updateMaintRequest', 'ping'];
       window.__API_ACTIONS = ACTIONS;
       var WRITE_ACTIONS = { saveReport: 1, updateReport: 1, voidReport: 1, saveMaintRequest: 1, attachMaintForm: 1 };
       // Apps Script ตอบเป็นหน้า HTML แทน JSON เป็นครั้งคราว → แปลงเองและลองใหม่ได้ (r.json() เดิมพังทันที)
@@ -4432,7 +4467,7 @@
         b.type = 'button';
         b.className = 'chip-btn sm' + (mTrendSite === it.key ? ' active' : '');
         b.textContent = it.label;
-        b.addEventListener('click', function () { mTrendSite = it.key; renderMaintTrend(); });
+        b.addEventListener('click', function () { mTrendSite = it.key; renderMaintTrend(); loadMaintReport(); });
         box.appendChild(b);
       });
     }
@@ -4490,6 +4525,81 @@
     document.getElementById('mTrendPrev').addEventListener('click', function () { shiftMaintTrend(-1); });
     document.getElementById('mTrendNext').addEventListener('click', function () { shiftMaintTrend(1); });
 
+    // ----- ปัญหาซ้ำรายเครื่อง: เดือน/ไตรมาสย้อนหลังได้ (เซิร์ฟเวอร์นับจากทุกใบ) · โรงงานตามที่เลือกไว้ที่กราฟแนวโน้ม -----
+    var mRpt = { mode: 'month', year: 0, n: 0 }, mRptSeq = 0;
+    var MRPT_TOP = 10;   // เกินนี้พับส่วนที่เหลือไว้
+    function mRptThisPeriod() {
+      var d = new Date();
+      return { year: d.getFullYear(), n: mRpt.mode === 'month' ? d.getMonth() + 1 : Math.floor(d.getMonth() / 3) + 1 };
+    }
+    function mRptIsCurrent() { var c = mRptThisPeriod(); return mRpt.year > c.year || (mRpt.year === c.year && mRpt.n >= c.n); }
+    function loadMaintReport() {
+      if (!mRpt.year) { var c = mRptThisPeriod(); mRpt.year = c.year; mRpt.n = c.n; }
+      var seq = ++mRptSeq, req = { year: mRpt.year, site: mTrendSite === 'all' ? '' : mTrendSite };
+      req[mRpt.mode === 'month' ? 'month' : 'quarter'] = mRpt.n;
+      renderMaintReport(null);
+      // คำตอบเก่าที่มาช้ากว่าคำขอใหม่ (กดเลื่อนรัวๆ) ไม่ทับของใหม่
+      google.script.run
+        .withSuccessHandler(function (res) { if (seq === mRptSeq) renderMaintReport(res || { ok: false, message: 'ไม่มีคำตอบ' }); })
+        .withFailureHandler(function (err) { if (seq === mRptSeq) renderMaintReport({ ok: false, message: String(err) }); })
+        .getMaintReport(req);
+    }
+    function shiftMaintReport(dir) {
+      if (dir > 0 && mRptIsCurrent()) return;
+      var per = mRpt.mode === 'month' ? 12 : 4, i = mRpt.year * per + (mRpt.n - 1) + dir;
+      mRpt.year = Math.floor(i / per); mRpt.n = i % per + 1;
+      loadMaintReport();
+    }
+    // res: null = กำลังโหลด · { ok:false } = โหลดไม่ได้ · { ok:true, ... } จาก getMaintReport
+    function renderMaintReport(res) {
+      var unit = mRpt.mode === 'month' ? 'เดือน' : 'ไตรมาส';
+      Array.prototype.forEach.call(document.querySelectorAll('#mRptMode [data-rmode]'), function (b) {
+        var on = b.getAttribute('data-rmode') === mRpt.mode;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      var prev = document.getElementById('mRptPrev'), next = document.getElementById('mRptNext');
+      prev.setAttribute('aria-label', unit + 'ก่อน');
+      next.setAttribute('aria-label', unit + 'ถัดไป');
+      prev.disabled = !!(res && res.ok && !res.hasPrev);
+      next.disabled = mRptIsCurrent();
+      document.getElementById('mRptSite').textContent = mTrendSite === 'all' ? 'รวมทุกโรงงาน' : mTrendSite;
+      var per = document.getElementById('mRptPeriod'), body = document.getElementById('mRptBody');
+      if (!res) { per.textContent = 'กำลังโหลด...'; body.innerHTML = '<div class="dash-empty">กำลังโหลด...</div>'; return; }
+      if (!res.ok) {
+        per.textContent = '';
+        body.innerHTML = '<div class="dash-empty">โหลดสรุปไม่ได้: ' + esc(res.message || '') + '<br><button type="button" class="chip-btn sm" data-rpt-retry>ลองใหม่</button></div>';
+        return;
+      }
+      per.textContent = res.label;
+      if (!res.total) { body.innerHTML = '<div class="dash-empty">ไม่มีใบแจ้งซ่อมในช่วงนี้</div>'; return; }
+      function mrow(m) {
+        var meta = [unit + 'ก่อน ' + m.prevCount + ' ใบ', 'สะสมทั้งหมด ' + m.everCount + ' ใบ', 'ล่าสุด ' + dtTH(m.last)];
+        if (m.gapDays !== null && m.gapDays !== undefined) meta.push(m.gapDays < 1 ? 'ห่างกันไม่ถึง 1 วัน' : 'เฉลี่ยห่างกัน ' + m.gapDays + ' วัน');
+        return '<details class="rpt-m"><summary><span class="rpt-name">' + esc(m.name) + '</span>' +
+          (m.count >= 2 ? '<span class="rpt-rep">ซ้ำ</span>' : '') + '<span class="rpt-cnt">' + m.count + ' ใบ</span></summary>' +
+          '<div class="rpt-meta">' + esc(meta.join(' · ')) + '</div>' +
+          '<ul class="rpt-iss">' + m.issues.map(function (s) {
+            return '<li><b>' + esc(s.symptom) + '</b>' + (s.count > 1 ? ' × ' + s.count : '') + '<small>' +
+              esc(s.items.map(function (t) { return dtTH(t.d) + ' ' + t.mr; }).join(' · ')) + '</small></li>';
+          }).join('') + '</ul></details>';
+      }
+      var rest = res.machines.slice(MRPT_TOP);
+      body.innerHTML = '<div class="rpt-sum"><b>' + res.total + '</b> ใบ จาก <b>' + res.machines.length + '</b> เครื่อง/อุปกรณ์ · ซ้ำ (ตั้งแต่ 2 ใบ) <b>' +
+        res.repeatCount + '</b> เครื่อง · ' + unit + 'ก่อน ' + res.prevTotal + ' ใบ</div>' +
+        res.machines.slice(0, MRPT_TOP).map(mrow).join('') +
+        (rest.length ? '<details class="cat-more"><summary>เครื่อง/อุปกรณ์อื่นอีก ' + rest.length + ' รายการ</summary>' + rest.map(mrow).join('') + '</details>' : '');
+    }
+    document.getElementById('mRptMode').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rmode]');
+      if (!b || b.getAttribute('data-rmode') === mRpt.mode) return;
+      mRpt.mode = b.getAttribute('data-rmode'); mRpt.year = 0;   // เปลี่ยนโหมด = กลับไปช่วงปัจจุบัน
+      loadMaintReport();
+    });
+    document.getElementById('mRptPrev').addEventListener('click', function () { shiftMaintReport(-1); });
+    document.getElementById('mRptNext').addEventListener('click', function () { shiftMaintReport(1); });
+    document.getElementById('mRptBody').addEventListener('click', function (e) { if (e.target.closest('[data-rpt-retry]')) loadMaintReport(); });
+
     // ----- รายการใบแจ้งซ่อมล่าสุด: เปิด PDF/รูปจาก Drive หรือสร้าง PDF ย้อนหลังจากข้อมูลในชีต -----
     var maintListRows = [];
     // false = รายการที่โชว์อยู่มาจากแคชในเครื่อง (อาจเก่า) → ปุ่มแก้ไข/ยกเลิกถูกพักไว้จนกว่าของสดจะมา
@@ -4498,6 +4608,7 @@
     var maintSeq = 0;
     function loadMaintList() {
       var lEl = document.getElementById('mListLoading'), box = document.getElementById('mList');
+      loadMaintReport();   // สรุปปัญหารายเครื่องโหลดคู่กับรายการ (ใบใหม่/แก้/ยกเลิกแล้วตัวเลขตามทัน)
       if (!maintListRows.length && !maintListLive) {
         var c = lcGet('maint');
         if (c && c.d && Array.isArray(c.d.rows)) {
