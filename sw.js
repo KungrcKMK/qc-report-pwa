@@ -1,7 +1,7 @@
 /* Service Worker - QCControl
    navigation/HTML = network-first (อัปเดตทันทีเมื่อมีเน็ต, ใช้ cache เมื่อ offline)
    static อื่นๆ = cache-first */
-var CACHE = 'qc-shell-v76';
+var CACHE = 'qc-shell-v77';
 var NAV_TIMEOUT_MS = 4000;
 var SHELL = [
   './',
